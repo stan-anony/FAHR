@@ -1,0 +1,37 @@
+services:
+  main:
+    image: fahr-appworld-client:v2
+    command: ["appworld", "serve"]
+    cap_add: [FOWNER]
+    networks: [appworld, agent-egress]
+    depends_on:
+      world:
+        condition: service_healthy
+  world:
+    image: fahr-appworld-world:v2
+    command: ["python", "/opt/appworld_env/server.py"]
+    environment:
+      APPWORLD_TASK_ID: "8ce6779_3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+      - /opt/appworld/experiments
+    volumes:
+      - world-export:/export
+    networks: [appworld]
+    healthcheck:
+      test: ["CMD", "curl", "--noproxy", "*", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+networks:
+  agent-egress:
+    driver: bridge
+  appworld:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+volumes:
+  world-export:
